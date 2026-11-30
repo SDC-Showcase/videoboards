@@ -1,0 +1,18 @@
+# Serve the Vite build in dist/ as the site root, for hosts where the
+# document root can't be pointed at dist/ directly (e.g. a subdomain).
+
+DirectoryIndex index.html
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Never expose source, dependencies or repo internals
+  RewriteRule ^(\.git|node_modules|src|\.claude|\.vscode)(/|$) - [F,L]
+
+  # Already pointing into dist/ - serve as-is (also stops rewrite loops)
+  RewriteRule ^dist/ - [L]
+
+  # Everything else is served from dist/
+  RewriteRule ^(.*)$ dist/$1 [L]
+</IfModule>

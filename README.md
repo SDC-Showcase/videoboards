@@ -92,7 +92,7 @@ git pull
 npm ci
 npm run build
 ```
-Point the web server's document root at the `dist` folder (the built page loads assets from `/assets/...`, so `dist` must be the site root).
+Point the web server's document root at the `dist` folder (the built page loads assets from `/assets/...`, so `dist` must be the site root). On Apache hosts where the document root can't be changed (e.g. a subdomain pointed at the repo folder), the committed `.htaccess` rewrites all requests into `dist/` and blocks access to `src/`, `node_modules/` and `.git/`.
 
 To preview the production build locally:
 ```sh
