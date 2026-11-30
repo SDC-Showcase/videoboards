@@ -4,6 +4,21 @@
 DirectoryIndex index.html
 Options -Indexes
 
+<IfModule mod_headers.c>
+  # HTML must never be cached (by browsers or the host's proxy), otherwise a
+  # stale index.html keeps pointing at old/missing asset files after a deploy.
+  <FilesMatch "\.html?$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  # Vite's hashed build files (name-1a2b3c4d.js) never change, so cache hard
+  <FilesMatch "-[0-9a-f]{8}\.(js|css|svg|png|jpe?g|webp|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
