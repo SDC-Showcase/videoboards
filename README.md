@@ -3,6 +3,13 @@
 
 ## Updates
 
+### V2.50 - 2026-11-30
+**Video Titles on Thumbnails**
+- Video titles now appear on each thumbnail as soon as a board loads, without clicking to load the player
+- Titles fetched from YouTube's oEmbed endpoint and cached in localStorage (`videoTitles`) so repeat visits need no network requests
+- Duplicate videos share a single title request; failed lookups simply show no title
+- Loaded video players use the real title for accessibility
+
 ### V2.40 - 2026-01-03
 **Mobile Touch Drag-and-Drop Support**
 - Full touch drag-and-drop functionality for mobile devices

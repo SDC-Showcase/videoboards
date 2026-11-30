@@ -7,7 +7,8 @@
       <img class="drag_icon center-block drag_filter" src="/images/drag-svgrepo-com.svg" alt="drag" draggable="false"/>
     </span>
     <div v-if="!isLoaded && shouldLoad" class="video_thumbnail" @click="loadVideo">
-      <img v-if="!showFallback" :src="thumbnailUrl" :alt="'Video thumbnail'" class="thumbnail_image" @error="onThumbnailError" />
+      <img v-if="!showFallback" :src="thumbnailUrl" :alt="videoTitle || 'Video thumbnail'" class="thumbnail_image" @error="onThumbnailError" />
+      <div v-if="videoTitle" class="thumbnail_title" :title="videoTitle">{{ videoTitle }}</div>
       <div v-else class="thumbnail_fallback">
         <div class="fallback_content">
           <svg width="88" height="88" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -29,7 +30,7 @@
       v-else-if="isLoaded && shouldLoad"
       class="video_iframe"
       :src="videoUrl"
-      title="YouTube video player"
+      :title="videoTitle || 'YouTube video player'"
       frameborder="0"
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
       allowfullscreen
@@ -38,6 +39,46 @@
 </template>
 
 <script>
+// Video titles fetched from YouTube oEmbed, cached in localStorage so saved
+// boards show titles instantly without re-fetching on every page load.
+const TITLE_CACHE_KEY = 'videoTitles';
+const pendingTitleRequests = {};
+
+function readTitleCache() {
+  try {
+    return JSON.parse(localStorage.getItem(TITLE_CACHE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeTitleToCache(videoId, title) {
+  try {
+    const cache = readTitleCache();
+    cache[videoId] = title;
+    localStorage.setItem(TITLE_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Storage full or unavailable - title just won't be cached
+  }
+}
+
+function fetchVideoTitle(videoId) {
+  // De-duplicate requests when the same video appears on several cards
+  if (!pendingTitleRequests[videoId]) {
+    const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    pendingTitleRequests[videoId] = fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        const title = data && data.title ? data.title : null;
+        if (title) writeTitleToCache(videoId, title);
+        return title;
+      })
+      .catch(() => null)
+      .finally(() => { delete pendingTitleRequests[videoId]; });
+  }
+  return pendingTitleRequests[videoId];
+}
+
 export default {
   name: 'VideoCard',
   props: {
@@ -70,8 +111,12 @@ export default {
       touchMoveThreshold: 10,
       dragClone: null,
       cardOffsetX: 0,
-      cardOffsetY: 0
+      cardOffsetY: 0,
+      videoTitle: null
     };
+  },
+  mounted() {
+    this.loadTitle();
   },
   computed: {
     videoId() {
@@ -95,6 +140,24 @@ export default {
     }
   },
   methods: {
+    loadTitle() {
+      const videoId = this.videoId;
+      this.videoTitle = null;
+      if (!videoId) return;
+
+      const cached = readTitleCache()[videoId];
+      if (cached) {
+        this.videoTitle = cached;
+        return;
+      }
+
+      fetchVideoTitle(videoId).then(title => {
+        // Ignore stale responses if the card's video changed meanwhile
+        if (title && this.videoId === videoId) {
+          this.videoTitle = title;
+        }
+      });
+    },
     onThumbnailError(event) {
       // Fallback chain: maxresdefault -> sddefault -> hqdefault -> mqdefault -> default -> 0
       const qualityFallback = {
@@ -263,6 +326,9 @@ export default {
     }
   },
   watch: {
+    videoId() {
+      this.loadTitle();
+    },
     shouldLoad(newVal) {
       if (!newVal) {
         this.isLoaded = false;
