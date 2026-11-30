@@ -85,6 +85,15 @@ npm run build
 ```
 The production-ready files will be in the `dist` folder. You can deploy these files to any static web server.
 
+### Deploying
+`dist/` is not committed to git; build it on the server after each pull:
+```sh
+git pull
+npm ci
+npm run build
+```
+Point the web server's document root at the `dist` folder (the built page loads assets from `/assets/...`, so `dist` must be the site root).
+
 To preview the production build locally:
 ```sh
 npm run preview
